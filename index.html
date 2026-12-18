@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site Search Kit — free static-site search generator (no server, no API key)</title>
+<meta name="description" content="Paste a sitemap.xml or page list, get a fuzzy search index and a drop-in search widget for your static site. Free, browser-only, no server, no API key, no tracking.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f4ef">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1013">
+<script>
+/* Apply the saved theme before the stylesheet paints to avoid a flash. */
+(function () {
+  try {
+    var t = null;
+    try { t = localStorage.getItem('ssk:theme'); } catch (e) { /* storage unavailable */ }
+    if (t !== 'dark' && t !== 'light') {
+      t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'light');
+  }
+})();
+</script>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f46e5'/%3E%3Ccircle cx='14' cy='14' r='6.5' fill='none' stroke='white' stroke-width='2.6'/%3E%3Cline x1='19' y1='19' x2='25' y2='25' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="index.html" aria-label="Site Search Kit — home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="14" cy="14" r="7"></circle><line x1="19.5" y1="19.5" x2="26" y2="26"></line></svg>
+      </span>
+      <span class="brand-word">Site <span class="hl">Search</span> Kit</span>
+    </a>
+    <div class="topbar-actions">
+      <button id="themeToggle" class="btn btn-ghost btn-icon" type="button" aria-label="Switch theme">
+        <svg class="icon-sun" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"></circle><line x1="12" y1="2.5" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="21.5"></line><line x1="2.5" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="21.5" y2="12"></line><line x1="5.2" y1="5.2" x2="7" y2="7"></line><line x1="17" y1="17" x2="18.8" y2="18.8"></line><line x1="5.2" y1="18.8" x2="7" y2="17"></line><line x1="17" y1="7" x2="18.8" y2="5.2"></line></svg>
+        <svg class="icon-moon" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path></svg>
+      </button>
+      <a class="btn btn-ghost" href="https://github.com/ViraBuilds/site-search-kit" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+  <section class="hero">
+    <h1>Build a search box for your static site — <span class="hl">in three steps</span></h1>
+    <p class="hero-sub">Paste a sitemap or a page list, try the search live, then export a JSON index and a drop-in widget. Everything runs in your browser: no server, no API key, no tracking, no build step.</p>
+    <div class="banner" role="note">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="7.5" x2="12" y2="13"></line><line x1="12" y1="16.4" x2="12" y2="16.5"></line></svg>
+      <p><strong>Google&rsquo;s Custom Search JSON API shuts down on 1&nbsp;Jan&nbsp;2027.</strong> Site Search Kit is a free, browser-only replacement for small static sites. One honest limit, stated up front: it searches <em>only the pages you put in the index</em> — your own site, not the whole web — and you regenerate the index when your pages change.</p>
+    </div>
+  </section>
+
+  <!-- ======================= 1 · ADD PAGES ======================= -->
+  <section class="sec" id="sec-add" aria-labelledby="sec-add-h">
+    <div class="sec-head">
+      <span class="sec-num" aria-hidden="true">1</span>
+      <h2 id="sec-add-h">Add pages</h2>
+      <span class="sec-side">
+        <span id="saveStatus" class="savestatus"></span>
+        <button id="btnLoadSample" class="btn btn-ghost btn-sm" type="button" hidden>Load sample data</button>
+      </span>
+    </div>
+
+    <div class="card">
+      <div class="settings-grid">
+        <div class="field">
+          <label for="siteName">Site name</label>
+          <input id="siteName" type="text" placeholder="e.g. ViraBuilds" autocomplete="off">
+          <p class="hint">Used for titles of root URLs and the standalone search page header.</p>
+        </div>
+        <div class="field">
+          <label for="siteBase">Base URL</label>
+          <input id="siteBase" type="text" placeholder="e.g. https://example.com" autocomplete="off" spellcheck="false">
+          <p class="hint">Stripped from URLs when deriving readable titles; resolves relative URLs.</p>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Ways to add pages">
+        <button class="tab" id="tab-sitemap" type="button" role="tab" aria-selected="true" aria-controls="panel-sitemap">Paste sitemap.xml</button>
+        <button class="tab" id="tab-list" type="button" role="tab" aria-selected="false" aria-controls="panel-list" tabindex="-1">Paste page list</button>
+        <button class="tab" id="tab-manual" type="button" role="tab" aria-selected="false" aria-controls="panel-manual" tabindex="-1">Add manually</button>
+      </div>
+
+      <div class="tabpanel" id="panel-sitemap" role="tabpanel" aria-labelledby="tab-sitemap">
+        <label class="label" for="sitemapXml">Sitemap XML content</label>
+        <textarea id="sitemapXml" class="mono" rows="8" placeholder="&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;urlset xmlns=&quot;http://www.sitemaps.org/schemas/sitemap/0.9&quot;&gt;
+  &lt;url&gt;
+    &lt;loc&gt;https://example.com/&lt;/loc&gt;
+    &lt;lastmod&gt;2026-12-01&lt;/lastmod&gt;
+  &lt;/url&gt;
+  &lt;url&gt;&lt;loc&gt;https://example.com/pricing&lt;/loc&gt;&lt;/url&gt;
+&lt;/urlset&gt;"></textarea>
+        <div class="row">
+          <button id="btnParseSitemap" class="btn btn-primary" type="button">Parse sitemap XML</button>
+          <p class="status" id="sitemapStatus" aria-live="polite"></p>
+        </div>
+        <p class="hint">Reads <code>&lt;loc&gt;</code> and, if present, <code>&lt;lastmod&gt;</code>. Titles are derived from each URL unless you set the site name above. A <code>sitemapindex</code> file lists other sitemaps — paste each child sitemap here instead.</p>
+        <div class="divider" role="separator"></div>
+        <div class="fetch-row">
+          <div class="field grow">
+            <label for="sitemapUrl">Sitemap URL — fetch attempt (best effort)</label>
+            <div class="inline-row">
+              <input id="sitemapUrl" type="url" inputmode="url" placeholder="https://example.com/sitemap.xml" spellcheck="false">
+              <button id="btnFetchSitemap" class="btn btn-ghost" type="button">Fetch &amp; parse</button>
+            </div>
+          </div>
+        </div>
+        <p class="status" id="fetchStatus" aria-live="polite"></p>
+        <p class="hint">The fetch runs in your browser, so most servers block it (CORS). If it fails, download the sitemap.xml file and paste its XML text into the box above.</p>
+      </div>
+
+      <div class="tabpanel" id="panel-list" role="tabpanel" aria-labelledby="tab-list" hidden>
+        <label class="label" for="pageList">Page list — one page per line</label>
+        <p class="hint">Format: <code>Title | URL | optional description | optional keywords</code> (keywords comma-separated). Lines starting with <code>#</code> are ignored. A line with just a URL gets its title derived automatically.</p>
+        <textarea id="pageList" class="mono" rows="8" placeholder="Pricing | https://example.com/pricing | Plans and what they include | pricing, plans
+About | https://example.com/about | Who we are and what we do
+https://example.com/blog/launch-week"></textarea>
+        <div class="row">
+          <button id="btnParseList" class="btn btn-primary" type="button">Parse page list</button>
+          <p class="status" id="listStatus" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="tabpanel" id="panel-manual" role="tabpanel" aria-labelledby="tab-manual" hidden>
+        <form id="pageForm" novalidate>
+          <input type="hidden" id="pEditId" value="">
+          <div class="form-grid">
+            <div class="field">
+              <label for="pTitle">Title</label>
+              <input id="pTitle" type="text" placeholder="Invoice Generator" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="pUrl">URL <span class="req">(required)</span></label>
+              <input id="pUrl" type="text" inputmode="url" placeholder="https://example.com/invoice-generator/" spellcheck="false" required>
+            </div>
+            <div class="field span2">
+              <label for="pDesc">Description</label>
+              <textarea id="pDesc" rows="2" placeholder="Shown in search results under the title."></textarea>
+            </div>
+            <div class="field span2">
+              <label for="pKeywords">Keywords <span class="hint-inline">comma-separated, boost ranking</span></label>
+              <input id="pKeywords" type="text" placeholder="invoice, pdf, billing" autocomplete="off">
+            </div>
+          </div>
+          <div class="row">
+            <button id="btnAddPage" class="btn btn-primary" type="submit">Add page</button>
+            <button id="btnCancelEdit" class="btn btn-ghost" type="button" hidden>Cancel edit</button>
+            <p class="status" id="pagesStatus" aria-live="polite"></p>
+          </div>
+        </form>
+
+        <div class="table-head">
+          <p class="table-count" id="pagesCount">0 pages in project</p>
+          <div class="table-actions">
+            <button id="btnRemoveSample" class="btn btn-ghost btn-sm" type="button" hidden>Remove sample pages</button>
+          </div>
+        </div>
+        <div class="tablewrap">
+          <table id="pagesTable">
+            <thead>
+              <tr><th scope="col">Title</th><th scope="col">URL</th><th scope="col">Description</th><th scope="col">Keywords</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+            </thead>
+            <tbody id="pagesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= 2 · TRY THE SEARCH ======================= -->
+  <section class="sec" id="sec-try" aria-labelledby="sec-try-h">
+    <div class="sec-head">
+      <span class="sec-num" aria-hidden="true">2</span>
+      <h2 id="sec-try-h">Try the search</h2>
+      <span class="sec-side">
+        <span id="idxStats" class="meta"></span>
+        <span id="sampleChip" class="chip" hidden title="Built-in demo pages — remove them any time in step 1">Sample data</span>
+      </span>
+    </div>
+
+    <div class="card searchdemo">
+      <p class="searchdemo-note">This demo is exactly what your visitors will get — same ranking, same highlighting, same keyboard controls.</p>
+      <div class="demo-box">
+        <label class="label" for="demoSearch">Search the index</label>
+        <input id="demoSearch" type="search" placeholder="Try “invoice”, “qr code”, or a typo like “invoic generatr”" role="combobox" aria-expanded="false" aria-controls="demoResults" aria-autocomplete="list" autocomplete="off" spellcheck="false">
+        <div id="demoResults" class="results" role="listbox" aria-label="Search results"></div>
+        <div id="demoEmpty" class="state">
+          <p class="state-title">Instant, fuzzy search over your pages.</p>
+          <p class="state-sub">Type above, or try one of these:</p>
+          <div class="chips" id="emptyChips"></div>
+        </div>
+        <div id="demoNoResults" class="state" hidden>
+          <p class="state-title">No matches for <strong id="noResultQuery"></strong>.</p>
+          <p class="state-sub">Typos are already handled — try a shorter query, or one of these:</p>
+          <div class="chips" id="noResultChips"></div>
+        </div>
+        <p class="meta" id="demoMeta" aria-live="polite"></p>
+        <p class="kbd-hints"><span class="kbd">↑</span><span class="kbd">↓</span> navigate&nbsp;&nbsp;<span class="kbd">Enter</span> open&nbsp;&nbsp;<span class="kbd">Esc</span> clear</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= 3 · EXPORT & EMBED ======================= -->
+  <section class="sec" id="sec-export" aria-labelledby="sec-export-h">
+    <div class="sec-head">
+      <span class="sec-num" aria-hidden="true">3</span>
+      <h2 id="sec-export-h">Export &amp; embed</h2>
+      <span class="sec-side"><span class="meta">regenerate the index whenever your pages change</span></span>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>search-index.json</h3>
+        <p>The plain JSON index — commit it to your repo, archive it, or reuse it with the import below.</p>
+        <p class="meta" id="indexMeta"></p>
+        <div class="btnrow">
+          <button id="btnExportIndex" class="btn btn-primary" type="button">Download index</button>
+        </div>
+        <div class="divider" role="separator"></div>
+        <label class="btn btn-ghost" for="importIndexFile">Import index JSON…</label>
+        <input id="importIndexFile" type="file" accept=".json,application/json" class="visually-hidden-file">
+        <p class="hint">Loads a previously exported search-index.json back into the builder (replaces current pages).</p>
+      </div>
+
+      <div class="card">
+        <h3>Drop-in widget</h3>
+        <p>One self-contained <code>&lt;script&gt;</code> block: your index, styles, a search input and a results dropdown with fuzzy matching. No dependencies — paste it where the box should appear, or add a mount point <code>&lt;div id="site-search-kit"&gt;&lt;/div&gt;</code>.</p>
+        <p class="meta" id="snippetSize"></p>
+        <div class="btnrow">
+          <button id="btnCopySnippet" class="btn btn-primary" type="button">Copy snippet</button>
+        </div>
+        <details class="snippet-details">
+          <summary>View snippet</summary>
+          <pre><code id="snippetPreview"></code></pre>
+        </details>
+      </div>
+
+      <div class="card">
+        <h3>Standalone search page</h3>
+        <p>A complete, self-contained <code>search.html</code> — upload it to your site and link it from your navigation. Supports a <code>?q=</code> URL parameter.</p>
+        <div class="btnrow">
+          <button id="btnDownloadSearchHtml" class="btn btn-primary" type="button">Download search.html</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Project data</h3>
+        <p>Your pages and settings are autosaved in this browser&rsquo;s localStorage — nothing leaves your machine. Back the whole project up as JSON any time.</p>
+        <div class="btnrow">
+          <button id="btnExportProject" class="btn btn-ghost" type="button">Export project</button>
+          <label class="btn btn-ghost" for="importProjectFile">Import project…</label>
+          <input id="importProjectFile" type="file" accept=".json,application/json" class="visually-hidden-file">
+          <button id="btnClearAll" class="btn btn-danger" type="button">Clear all…</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-in">
+    <p><strong>Honest limits:</strong> this tool searches only the pages in your index (your own site, not the whole web); regenerate the index when pages change; the index grows with your site; no analytics or click tracking of any kind; a live sitemap fetch may be blocked by CORS — paste the XML instead.</p>
+    <p class="footer-links">
+      <a href="https://virabuilds.github.io/site-search-kit/" target="_blank" rel="noopener">Live demo</a>
+      <a href="https://github.com/ViraBuilds/site-search-kit" target="_blank" rel="noopener">GitHub</a>
+      <span>MIT &copy; ViraBuilds</span>
+      <span class="meta">v<span data-app-version>1.0.0</span></span>
+    </p>
+  </div>
+</footer>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<noscript>
+  <div class="noscript">Site Search Kit is fully client-side, so it needs JavaScript. Everything runs locally in your browser — nothing is uploaded.</div>
+</noscript>
+
+<script src="app.js" defer></script>
+</body>
+</html>

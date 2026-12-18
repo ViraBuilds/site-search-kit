@@ -1,0 +1,24 @@
+# OS noise
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs & temp files
+*.log
+tmp/
+*.tmp
+
+# Dependencies (Site Search Kit needs none, but keep builds clean if you add tooling)
+node_modules/
+
+# Exported artifacts generated while testing
+search-index.json
+search.html
+site-search-kit-project.json
